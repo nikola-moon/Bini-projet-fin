@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Domaine Bini — MVP Réservation & Dashboard incorporer</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --card:#111827; /* gray-900 */
+      --muted:#94a3b8; /* slate-400 */
+      --text:#e5e7eb; /* gray-200 */
+      --accent:#22c55e; /* green-500 */
+      --accent-2:#10b981; /* emerald-500 */
+      --danger:#ef4444; /* red-500 */
+      --warn:#f59e0b; /* amber-500 */
+      --shadow:0 10px 25px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background:linear-gradient(180deg,#0b1324 0%, #0f172a 50%, #0b1324 100%);
+      color:var(--text);
+    }
+    .container{max-width:1100px;margin:24px auto;padding:16px}
+    .app{
+      background:rgba(17,24,39,.65);
+      backdrop-filter: blur(6px);
+      border:1px solid rgba(148,163,184,.15);
+      border-radius:24px; box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    header{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:18px 20px; background:linear-gradient(90deg,#0b1324,#111827);
+      border-bottom:1px solid rgba(148,163,184,.15);
+    }
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{
+      width:40px;height:40px;border-radius:12px;
+      background: radial-gradient(100% 100% at 20% 20%, #34d399 0%, #22c55e 35%, #065f46 100%);
+      box-shadow:0 6px 16px rgba(34,197,94,.4);
+    }
+    nav{display:flex; gap:8px}
+    .tab{
+      border:none; background:transparent; color:var(--text); padding:10px 14px;
+      border-radius:12px; cursor:pointer; font-weight:600; letter-spacing:.2px;
+    }
+    .tab.active{background:rgba(34,197,94,.15); outline:1px solid rgba(34,197,94,.35)}
+    main{display:grid; grid-template-columns: 1fr; gap:0}
+
+    /* Grid panels */
+    .panel{
+      display:none; padding:22px; animation:fade .3s ease;
+    }
+    .panel.active{display:block}
+    @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+    /* Cards / layout */
+    .grid{display:grid; gap:16px}
+    .grid-2{grid-template-columns: 1.2fr .8fr}
+    .grid-3{grid-template-columns: repeat(3, 1fr)}
+    .card{
+      background:rgba(2,6,23,.4); border:1px solid rgba(148,163,184,.12);
+      border-radius:var(--radius); padding:16px; box-shadow: var(--shadow);
+    }
+    h1{margin:8px 0 16px; font-size:24px}
+    h2{margin:0 0 10px; font-size:18px; color:#cbd5e1}
+    label{display:block; font-size:13px; color:var(--muted); margin-bottom:6px}
+    input, select{width:100%; padding:12px 12px; border-radius:12px; border:1px solid rgba(148,163,184,.25); background:#0b1220; color:var(--text)}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:12px}
+    .btn{
+      appearance:none; border:none; padding:12px 14px; border-radius:14px; cursor:pointer;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2)); color:#062016; font-weight:800;
+      box-shadow: 0 8px 24px rgba(16,185,129,.35);
+    }
+    .btn.secondary{background:transparent; color:var(--text); border:1px solid rgba(148,163,184,.25); box-shadow:none}
+    .btn.full{width:100%}
+    .muted{color:var(--muted)}
+    .kpi{display:flex; align-items:flex-end; justify-content:space-between}
+    .kpi .value{font-size:28px; font-weight:800}
+    .kpi .trend.up{color:var(--accent)}
+    .kpi .trend.down{color:var(--danger)}
+
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th, td{padding:10px 8px; border-bottom:1px dashed rgba(148,163,184,.18)}
+    th{text-align:left; color:#cbd5e1; font-weight:700}
+    tr:hover td{background:rgba(148,163,184,.06)}
+
+    .qrbox{display:grid; place-items:center; aspect-ratio:1/1; border-radius:16px; background:radial-gradient(120% 120% at 80% 10%, rgba(34,197,94,.12), rgba(2,6,23,.3)); border:1px dashed rgba(148,163,184,.25)}
+    .price{font-size:22px; font-weight:800}
+
+    .footer{padding:14px 22px; border-top:1px solid rgba(148,163,184,.12); display:flex; justify-content:space-between; align-items:center}
+    .badge{padding:6px 10px; border-radius:999px; border:1px solid rgba(148,163,184,.25); font-size:12px; color:var(--muted)}
+
+    @media (max-width: 900px){
+      .grid-2{grid-template-columns: 1fr}
+      header{flex-direction:column; align-items:flex-start; gap:10px}
+      nav{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="app">
+      <header>
+        <div class="brand">
+          <div class="logo" aria-hidden="true"></div>
+          <div>
+            <div style="font-weight:900; letter-spacing:.3px">Domaine Bini</div>
+            <div class="muted" style="font-size:12px">MVP Réservation • Dashboard • QR Check-in</div>
+          </div>
+        </div>
+        <nav>
+          <button class="tab active" data-tab="reserve">Réserver</button>
+          <button class="tab" data-tab="dashboard">Dashboard</button>
+          <button class="tab" data-tab="checkin">Check-in (QR)</button>
+        </nav>
+      </header>
+
+      <main>
+        <!-- PANEL: RESERVATION -->
+        <section id="panel-reserve" class="panel active">
+          <h1>Réserver une activité</h1>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Informations</h2>
+              <div class="row">
+                <div>
+                  <label>Site</label>
+                  <select id="site">
+                    <option value="Bini Forêt">Bini Forêt</option>
+                    <option value="Bini Lagune">Bini Lagune</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Activité</label>
+                  <select id="activite">
+                    <option value="Parcours nature" data-price="5000">Parcours nature</option>
+                    <option value="Canopée & Tyrolienne" data-price="12000">Canopée & Tyrolienne</option>
+                    <option value="Dégustation terroir" data-price="8000">Dégustation terroir</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div>
+                  <label>Date</label>
+                  <input id="date" type="date" />
+                </div>
+                <div>
+                  <label>Heure</label>
+                  <input id="heure" type="time" />
+                </div>
+              </div>
+              <div class="row">
+                <div>
+                  <label>Adultes</label>
+                  <input id="adultes" type="number" min="1" value="1" />
+                </div>
+                <div>
+                  <label>Enfants</label>
+                  <input id="enfants" type="number" min="0" value="0" />
+                </div>
+              </div>
+              <div class="row">
+                <div>
+                  <label>Téléphone</label>
+                  <input id="phone" placeholder="Ex: +225 07 00 00 00" />
+                </div>
+                <div>
+                  <label>Email</label>
+                  <input id="email" type="email" placeholder="client@email.com" />
+                </div>
+              </div>
+              <div style="display:flex; gap:8px; margin-top:14px">
+                <button class="btn" id="btn-estimer">Calculer le prix</button>
+                <button class="btn secondary" id="btn-clear" title="Réinitialiser">Réinitialiser</button>
+              </div>
+            </div>
+            <div class="card">
+              <h2>Récapitulatif</h2>
+              <div id="recap" class="muted">Renseignez vos informations pour voir le récapitulatif.</div>
+              <hr style="border:none; border-top:1px dashed rgba(148,163,184,.2); margin:14px 0"/>
+              <div class="price" id="price">0 FCFA</div>
+              <div class="muted" style="font-size:12px">Taxes et frais inclus. 
+                <span id="remise" style="display:none">Remise groupe appliquée.</span>
+              </div>
+              <div style="margin-top:14px; display:flex; gap:10px">
+                <button class="btn full" id="btn-payer">Payer (mock)</button>
+              </div>
+              <div id="pay-msg" class="muted" style="margin-top:10px"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PANEL: DASHBOARD -->
+        <section id="panel-dashboard" class="panel">
+          <h1>Tableau de bord</h1>
+          <div class="grid grid-3">
+            <div class="card kpi">
+              <div>
+                <div class="muted">Réservations aujourd'hui</div>
+                <div class="value" id="kpi-resa">0</div>
+              </div>
+              <div class="trend up">▲ +0%</div>
+            </div>
+            <div class="card kpi">
+              <div>
+                <div class="muted">Revenus (FCFA)</div>
+                <div class="value" id="kpi-revenue">0</div>
+              </div>
+              <div class="trend up">▲ +0%</div>
+            </div>
+            <div class="card kpi">
+              <div>
+                <div class="muted">Taux d'occupation</div>
+                <div class="value" id="kpi-occup">0%</div>
+              </div>
+              <div class="trend up">▲ +0%</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <h2>Réservations (aujourd'hui)</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Heure</th>
+                  <th>Client</th>
+                  <th>Site</th>
+                  <th>Activité</th>
+                  <th>Personnes</th>
+                  <th>Montant</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody id="table-today"></tbody>
+            </table>
+          </div>
+
+          <div class="card" style="margin-top:16px">
+            <h2>Réservations par activité (semaine)</h2>
+            <canvas id="chart" height="160"></canvas>
+          </div>
+        </section>
+
+        <!-- PANEL: CHECK-IN -->
+        <section id="panel-checkin" class="panel">
+          <h1>Check-in (QR)</h1>
+          <div class="grid grid-2">
+            <div class="card">
+              <h2>Scanner un QR</h2>
+              <p class="muted"> Entrez un code de réservation (UUID) pour simuler un scan.</p>
+              <div class="row">
+                <div>
+                  <label>Code Réservation</label>
+                  <input id="qr-code" placeholder="Ex: RES-ABCD1234" />
+                </div>
+                <div style="display:flex; align-items:flex-end">
+                  <button class="btn" id="btn-scan">Valider</button>
+                </div>
+              </div>
+              <div id="scan-msg" style="margin-top:10px"></div>
+            </div>
+            <div class="card">
+              <h2>Aperçu QR</h2>
+              <div class="qrbox" id="qrbox">
+                <div class="muted">QR code du client (placeholder)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="footer">
+        <div class="badge">Bini legacy  • LocalStorage • Paiement simulé donc laurenne faut xiencer les questions</div>
+        <div class="muted">Respect culture & éco-responsabilité</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Helpers
+    const $ = (sel)=>document.querySelector(sel);
+    const $$ = (sel)=>document.querySelectorAll(sel);
+    const fmt = (n)=> (n||0).toLocaleString('fr-FR');
+
+    // Tabs
+    $$('.tab').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        $$('.tab').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        const id = btn.dataset.tab;
+        $$('.panel').forEach(p=>p.classList.remove('active'));
+        $('#panel-'+id).classList.add('active');
+        if(id==='dashboard') renderDashboard();
+      })
+    })
+
+    // Pricing logic
+    function calcPrice(){
+      const act = $('#activite');
+      const base = Number(act.options[act.selectedIndex].dataset.price || 0);
+      const adultes = Number($('#adultes').value||0);
+      const enfants = Number($('#enfants').value||0);
+      const totalPax = adultes + enfants;
+      let price = base*adultes + Math.round(base*0.6)*enfants; // enfants -40%
+      let remise = false;
+      if(totalPax >= 5){ price = Math.round(price*0.9); remise = true } // -10% groupes
+      return {price, remise, totalPax}
+    }
+
+    function updateRecap(){
+      const site = $('#site').value;
+      const activite = $('#activite').value;
+      const date = $('#date').value; const heure = $('#heure').value;
+      const adultes = $('#adultes').value; const enfants = $('#enfants').value;
+      const {price, remise} = calcPrice();
+      $('#recap').innerHTML = `\
+        <strong>${activite}</strong> à <strong>${site}</strong><br/>\
+        <span class="muted">${date||'—'} à ${heure||'—'}</span><br/>\
+        <span class="muted">Adultes: ${adultes} • Enfants: ${enfants}</span>`;
+      $('#price').textContent = fmt(price)+ ' FCFA';
+      $('#remise').style.display = remise ? 'inline' : 'none';
+    }
+
+    // Inputs change recap live
+    ['site','activite','date','heure','adultes','enfants'].forEach(id=>{
+      $('#'+id).addEventListener('input', updateRecap)
+    })
+
+    $('#btn-estimer').addEventListener('click', updateRecap)
+    $('#btn-clear').addEventListener('click', ()=>{
+      ['date','heure','phone','email'].forEach(id=>$('#'+id).value='');
+      $('#adultes').value = 1; $('#enfants').value = 0; updateRecap();
+      $('#pay-msg').textContent='';
+    })
+
+    // Payment mock + reservation storage
+    function uid(){return 'RES-' + Math.random().toString(36).slice(2,10).toUpperCase()}
+
+    $('#btn-payer').addEventListener('click', ()=>{
+      const site = $('#site').value;
+      const activite = $('#activite').value;
+      const date = $('#date').value; const heure = $('#heure').value;
+      const adultes = Number($('#adultes').value||0); const enfants = Number($('#enfants').value||0);
+      const phone = $('#phone').value; const email = $('#email').value;
+      if(!date || !heure){ $('#pay-msg').innerHTML = `<span style="color:var(--warn)">Veuillez choisir une date et une heure.</span>`; return }
+
+      const {price, totalPax} = calcPrice();
+      const code = uid();
+      const resa = {code, site, activite, date, heure, adultes, enfants, totalPax, price, phone, email, status:'Payé'}
+      const list = JSON.parse(localStorage.getItem('resas')||'[]');
+      list.push(resa);
+      localStorage.setItem('resas', JSON.stringify(list));
+
+      $('#pay-msg').innerHTML = `\
+        ✅ Paiement simulé réussi. Votre code: <strong>${code}</strong><br/>\
+        Présentez ce code au point d'accueil pour scan.`
+      $('#qrbox').innerHTML = `<div style="text-align:center"><div class="badge">QR simulé</div><div style="font-size:18px; font-weight:800; margin-top:8px">${code}</div></div>`
+
+      // Pré-remplir check-in
+      $('#qr-code').value = code;
+      updateRecap();
+    })
+
+    // Check-in mock
+    $('#btn-scan').addEventListener('click', ()=>{
+      const code = $('#qr-code').value.trim();
+      const list = JSON.parse(localStorage.getItem('resas')||'[]');
+      const found = list.find(r=>r.code===code);
+      if(!found){ $('#scan-msg').innerHTML = `<span style="color:var(--danger)">❌ Réservation introuvable.</span>`; return }
+      $('#scan-msg').innerHTML = `<span style="color:var(--accent)">✔ Check-in validé pour <strong>${found.activite}</strong> (${found.totalPax} pers.) à ${found.heure}.</span>`;
+      // Mark as checked
+      found.status = 'Entré';
+      localStorage.setItem('resas', JSON.stringify(list));
+      renderDashboard();
+    })
+
+    function isToday(dateStr){
+      const d = new Date(dateStr);
+      const now = new Date();
+      return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth() && d.getDate()===now.getDate();
+    }
+
+    function renderDashboard(){
+      const list = JSON.parse(localStorage.getItem('resas')||'[]');
+      const today = list.filter(r=>isToday(r.date));
+      // KPIs
+      const resaCount = today.length;
+      const revenue = today.reduce((s,r)=>s+r.price,0);
+      const capacity = 80; // cap fictive par jour (exemple)
+      const occup = Math.min(100, Math.round((today.reduce((s,r)=>s+r.totalPax,0)/capacity)*100));
+      $('#kpi-resa').textContent = fmt(resaCount);
+      $('#kpi-revenue').textContent = fmt(revenue);
+      $('#kpi-occup').textContent = occup + '%';
+
+      // Table
+      const tbody = $('#table-today');
+      tbody.innerHTML = today.map(r=>`<tr>\
+        <td>${r.heure}</td>\
+        <td>${r.phone||r.email||'—'}</td>\
+        <td>${r.site}</td>\
+        <td>${r.activite}</td>\
+        <td>${r.totalPax}</td>\
+        <td>${fmt(r.price)}</td>\
+        <td>${r.status}</td>\
+      </tr>`).join('') || `<tr><td colspan="7" class="muted">Aucune réservation aujourd'hui.</td></tr>`;
+
+      // Chart (canvas simple)
+      const byAct = {};
+      today.forEach(r=>{ byAct[r.activite] = (byAct[r.activite]||0) + r.totalPax })
+      const labels = Object.keys(byAct);
+      const values = Object.values(byAct);
+      const cv = $('#chart');
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      const w = cv.width; const h = cv.height; const pad=24;
+      const max = Math.max(5, ...values);
+      const barW = (w - pad*2) / Math.max(1, labels.length);
+      // axes
+      ctx.strokeStyle = 'rgba(148,163,184,.35)';
+      ctx.beginPath(); ctx.moveTo(pad, h-pad); ctx.lineTo(w-pad, h-pad); ctx.stroke();
+      // bars
+      values.forEach((v,i)=>{
+        const x = pad + i*barW + barW*0.15;
+        const bh = (h - pad*2) * (v/max);
+        const y = h - pad - bh;
+        const grad = ctx.createLinearGradient(0,y,0,h-pad);
+        grad.addColorStop(0,'#34d399'); grad.addColorStop(1,'#10b981');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x, y, barW*0.7, bh);
+        ctx.fillStyle = 'rgba(229,231,235,.9)';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.fillText(v, x+2, y-4);
+        ctx.fillStyle = 'rgba(148,163,184,.85)';
+        const lbl = labels[i]||'';
+        ctx.save();
+        ctx.translate(x+barW*0.35, h-pad+12);
+        ctx.rotate(-Math.PI/6);
+        ctx.textAlign='center';
+        ctx.fillText(lbl, 0, 0);
+        ctx.restore();
+      })
+    }
+
+    // defaults
+    (function init(){
+      const today = new Date().toISOString().slice(0,10);
+      $('#date').value = today;
+      $('#heure').value = '10:00';
+      updateRecap();
+      renderDashboard();
+    })()
+  </script>
+</body>
+</html>
